@@ -89,6 +89,9 @@ const waitForDb = async () => {
   }
   console.error('Unable to connect to the database:', lastError?.message);
 };
+app.get('/', (req, res) => {
+  res.send('Welcome to to the backend page');
+});
 
 const startServer = async () => {
   // Test the database connection (with a bounded retry for cold starts)
@@ -101,7 +104,7 @@ const startServer = async () => {
   console.log('Schema is managed by migrations (npm run db:migrate). Skipping runtime sync.');
 
   app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
+    console.log(`Server is running on port http://localhost:${PORT}`);
   });
 };
 
