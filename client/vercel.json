@@ -4,10 +4,6 @@
     {
       "source": "/api/:path*",
       "destination": "https://my-academy-api-m3b5.onrender.com/api/:path*"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
     }
   ]
 }
