@@ -1,0 +1,11 @@
+{
+  "LambdaFunctionConfigurations": [
+    {
+      "Id": "AcademyResourceUploadTrigger",
+      "LambdaFunctionArn": "arn:aws:lambda:us-east-1:000000000000:function:academy-resource-processor",
+      "Events": [
+        "s3:ObjectCreated:*"
+      ]
+    }
+  ]
+}

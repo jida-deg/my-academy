@@ -34,6 +34,7 @@ const moduleRoutes = require('./routes/moduleRoutes');
 const enrollmentRoutes = require('./routes/enrollmentRoutes');
 const progressRoutes = require('./routes/progressRoutes');
 const postRoutes = require('./routes/postRoutes');
+const resourceRoutes = require('./routes/resourceRoutes');
 const { sequelize } = require('./models');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -55,6 +56,7 @@ app.use('/api', moduleRoutes);
 app.use('/api/enrollments', enrollmentRoutes);
 app.use('/api', progressRoutes);
 app.use('/api/posts', postRoutes);
+app.use('/api', resourceRoutes);
 
 // Centralized error handler — registered LAST, after all routes/middleware,
 // so it catches every error thrown by async handlers or passed via next(err)

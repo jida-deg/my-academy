@@ -24,6 +24,7 @@ function CourseDetail() {
   const [addTitle, setAddTitle] = useState('')
   const [addType, setAddType] = useState('video')
   const [addUrl, setAddUrl] = useState('')
+  const [addFile, setAddFile] = useState(null)
   const [addContent, setAddContent] = useState('')
   const [addOrder, setAddOrder] = useState('')
 
@@ -32,6 +33,7 @@ function CourseDetail() {
   const [editTitle, setEditTitle] = useState('')
   const [editType, setEditType] = useState('video')
   const [editUrl, setEditUrl] = useState('')
+  const [editFile, setEditFile] = useState(null)
   const [editContent, setEditContent] = useState('')
   const [editOrder, setEditOrder] = useState('')
 
@@ -63,6 +65,33 @@ function CourseDetail() {
   }, [courseId])
 
   const clearError = () => setError(null)
+
+  const uploadResourceFile = async (moduleId, file) => {
+    if (file.size <= 0 || file.size > 10 * 1024 * 1024) {
+      throw new Error('Choose a file no larger than 10 MB.')
+    }
+
+    const { data } = await api.post(
+      `/courses/${courseId}/modules/${moduleId}/resources/upload-url`,
+      {
+        fileName: file.name,
+        contentType: file.type,
+        size: file.size,
+      }
+    )
+
+    const response = await fetch(data.uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    })
+
+    if (!response.ok) {
+      throw new Error('File upload failed. Please try again.')
+    }
+
+    return data.objectKey
+  }
 
   const handleAddModule = async (e) => {
     e.preventDefault()
@@ -104,6 +133,7 @@ function CourseDetail() {
     setAddTitle('')
     setAddType('video')
     setAddUrl('')
+    setAddFile(null)
     setAddContent('')
     setAddOrder('')
     clearError()
@@ -114,15 +144,27 @@ function CourseDetail() {
     clearError()
     setSubmitting(true)
     try {
+      if (addType === 'video' && !addUrl.trim()) {
+        throw new Error('Video lessons require a URL.')
+      }
+      if (addType === 'download' && !addUrl.trim() && !addFile) {
+        throw new Error('Add a URL or choose a file for this download lesson.')
+      }
+
+      const fileKey = addFile
+        ? await uploadResourceFile(moduleId, addFile)
+        : undefined
       await api.post(`/courses/${courseId}/modules/${moduleId}/lessons`, {
         title: addTitle,
         type: addType,
-        url: addUrl,
+        url: addUrl.trim() || undefined,
+        file_key: fileKey,
         content: addContent.trim() === '' ? undefined : addContent,
         order_index: addOrder === '' ? undefined : Number(addOrder),
       })
       setAddTitle('')
       setAddUrl('')
+      setAddFile(null)
       setAddContent('')
       setAddOrder('')
       setShowAddLessonFor(null)
@@ -138,7 +180,8 @@ function CourseDetail() {
     setEditingId(lesson.id)
     setEditTitle(lesson.title)
     setEditType(lesson.type)
-    setEditUrl(lesson.url)
+    setEditUrl(lesson.url || '')
+    setEditFile(null)
     setEditContent(lesson.content || '')
     setEditOrder(lesson.order_index ?? '')
     clearError()
@@ -149,6 +192,7 @@ function CourseDetail() {
     setEditTitle('')
     setEditType('video')
     setEditUrl('')
+    setEditFile(null)
     setEditContent('')
     setEditOrder('')
   }
@@ -158,10 +202,21 @@ function CourseDetail() {
     clearError()
     setSubmitting(true)
     try {
+      if (editType === 'video' && !editUrl.trim()) {
+        throw new Error('Video lessons require a URL.')
+      }
+      if (editType === 'download' && !editUrl.trim() && !editFile && !lesson.file_key) {
+        throw new Error('Add a URL or choose a file for this download lesson.')
+      }
+
+      const fileKey = editFile
+        ? await uploadResourceFile(lesson.module_id, editFile)
+        : undefined
       await api.patch(`/lessons/${lessonId}`, {
         title: editTitle,
         type: editType,
-        url: editUrl,
+        url: editUrl.trim(),
+        ...(fileKey && { file_key: fileKey }),
         // Sending the field always lets clearing work (server maps '' -> NULL).
         content: editContent,
         order_index: editOrder === '' ? undefined : Number(editOrder),
@@ -231,8 +286,24 @@ function CourseDetail() {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium" htmlFor={`${idPrefix}-url`}>URL</label>
-        <input id={`${idPrefix}-url`} type="url" className={inputClass} value={addUrl} onChange={(e) => setAddUrl(e.target.value)} required />
+        <label className="text-sm font-medium" htmlFor={`${idPrefix}-url`}>
+          External URL {addType === 'video' ? '(required for videos)' : '(optional)'}
+        </label>
+        <input id={`${idPrefix}-url`} type="url" className={inputClass} value={addUrl} onChange={(e) => setAddUrl(e.target.value)} required={addType === 'video'} />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label className="text-sm font-medium" htmlFor={`${idPrefix}-file`}>
+          Upload file <span className="text-muted">(optional, max 10 MB)</span>
+        </label>
+        <input
+          id={`${idPrefix}-file`}
+          type="file"
+          accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.webp"
+          className={`${inputClass} file:mr-3 file:rounded-lg file:border-0 file:bg-cyan-default/15 file:px-3 file:py-1 file:text-cyan-default`}
+          onChange={(e) => setAddFile(e.target.files?.[0] || null)}
+        />
+        {addFile && <span className="text-xs text-muted">{addFile.name}</span>}
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -270,8 +341,27 @@ function CourseDetail() {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium" htmlFor={`edit-url-${lesson.id}`}>URL</label>
-        <input id={`edit-url-${lesson.id}`} type="url" className={inputClass} value={editUrl} onChange={(e) => setEditUrl(e.target.value)} required />
+        <label className="text-sm font-medium" htmlFor={`edit-url-${lesson.id}`}>
+          External URL {editType === 'video' ? '(required for videos)' : '(optional)'}
+        </label>
+        <input id={`edit-url-${lesson.id}`} type="url" className={inputClass} value={editUrl || ''} onChange={(e) => setEditUrl(e.target.value)} required={editType === 'video'} />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label className="text-sm font-medium" htmlFor={`edit-file-${lesson.id}`}>
+          Upload replacement file <span className="text-muted">(optional, max 10 MB)</span>
+        </label>
+        {lesson.file_key && (
+          <span className="text-xs text-muted">Current uploaded file: {lesson.file_key.split('/').pop()}</span>
+        )}
+        <input
+          id={`edit-file-${lesson.id}`}
+          type="file"
+          accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.webp"
+          className={`${inputClass} file:mr-3 file:rounded-lg file:border-0 file:bg-cyan-default/15 file:px-3 file:py-1 file:text-cyan-default`}
+          onChange={(e) => setEditFile(e.target.files?.[0] || null)}
+        />
+        {editFile && <span className="text-xs text-muted">{editFile.name}</span>}
       </div>
 
       <div className="flex flex-col gap-1.5">

@@ -21,18 +21,32 @@ services:
       timeout: 5s
       retries: 10
 
+  localstack:
+    image: localstack/localstack-pro:latest
+    container_name: localstack-aws
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4566:4566"
+    environment:
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:?Set LOCALSTACK_AUTH_TOKEN in the project .env}
+      LOCALSTACK_PERSISTENCE: "1"
+    volumes:
+      - /home/jida-degefa/.cache/lstk/volume/localstack-aws:/var/lib/localstack
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /home/jida-degefa/.cache/lstk/license.json:/etc/localstack/conf.d/license.json:ro
+
   server:
     build: ./server
     container_name: academy_server
     restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     env_file: ./server/.env
     environment:
       - PORT=5000
       - NODE_ENV=production
       - DATABASE_URL=postgresql://lms:lms_pass@db:5432/academy_lms
       - JWT_SECRET=strong-and-secure-jwt-secret-key-for-production
-      - SUPER_ADMIN_EMAIL=admin@ishub.academy
-      - SUPER_ADMIN_PASSWORD=admin123!
     depends_on:
       db:
         condition: service_healthy

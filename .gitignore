@@ -15,3 +15,4 @@ client/npm-debug.log*
 client/logs
 client/Dockerfile
 
+.env.localstack

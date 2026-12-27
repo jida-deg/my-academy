@@ -1,0 +1,101 @@
+{
+  "input_name": "JavaScript/TypeScript dependency updates",
+  "analysis_method": "npm-check-updates",
+  "status": "success",
+  "result": {
+    "finding": "14 dependency update(s) available",
+    "confidence": "high",
+    "evidence": [
+      "/home/jida-degefa/my-academy/.github/modernize/.memory/runs/20261226121904/javascript/client/js-assessment-report.md"
+    ],
+    "values": [
+      {
+        "category": "Updates",
+        "package": "@tailwindcss/postcss",
+        "current": "^4.3.3",
+        "latest": "^4.3.5"
+      },
+      {
+        "category": "Updates",
+        "package": "@tailwindcss/vite",
+        "current": "^4.3.3",
+        "latest": "^4.3.5"
+      },
+      {
+        "category": "Updates",
+        "package": "react-router-dom",
+        "current": "^7.18.2",
+        "latest": "^7.18.8"
+      },
+      {
+        "category": "Updates",
+        "package": "tailwindcss",
+        "current": "^4.3.3",
+        "latest": "^4.3.5"
+      },
+      {
+        "category": "Updates",
+        "package": "@types/react",
+        "current": "^19.2.17",
+        "latest": "^19.3.4"
+      },
+      {
+        "category": "Updates",
+        "package": "@types/react-dom",
+        "current": "^19.2.3",
+        "latest": "^19.3.0"
+      },
+      {
+        "category": "Updates",
+        "package": "@vitejs/plugin-react",
+        "current": "^6.0.4",
+        "latest": "^6.4.0"
+      },
+      {
+        "category": "Updates",
+        "package": "autoprefixer",
+        "current": "^10.4.16",
+        "latest": "^10.7.1"
+      },
+      {
+        "category": "Updates",
+        "package": "axios",
+        "current": "^1.19.0",
+        "latest": "^1.23.0"
+      },
+      {
+        "category": "Updates",
+        "package": "oxlint",
+        "current": "^1.75.0",
+        "latest": "^1.99.0"
+      },
+      {
+        "category": "Updates",
+        "package": "postcss",
+        "current": "^8.4.31",
+        "latest": "^8.5.35"
+      },
+      {
+        "category": "Updates",
+        "package": "react",
+        "current": "^19.2.8",
+        "latest": "^19.3.1"
+      },
+      {
+        "category": "Updates",
+        "package": "react-dom",
+        "current": "^19.2.8",
+        "latest": "^19.3.1"
+      },
+      {
+        "category": "Updates",
+        "package": "vite",
+        "current": "^8.2.0",
+        "latest": "^8.4.6"
+      }
+    ]
+  },
+  "execution_time_seconds": 0,
+  "timestamp": "2026-12-26T12:19:26.564Z",
+  "run_id": "20261226121904"
+}

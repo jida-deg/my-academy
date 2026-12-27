@@ -44,11 +44,13 @@ router.post(
       .isIn(['video', 'download'])
       .withMessage("Type must be either 'video' or 'download'."),
     body('url')
-      .notEmpty()
-      .withMessage('URL is required.')
-      .bail()
-      .isURL()
-      .withMessage('A valid URL is required.'),
+      .optional({ values: 'falsy' })
+      .isURL({ protocols: ['http', 'https'] })
+      .withMessage('A valid external URL is required.'),
+    body('file_key')
+      .optional({ values: 'falsy' })
+      .isString()
+      .withMessage('file_key must be text.'),
     body('content')
       .optional({ values: 'falsy' })
       .isString()
@@ -77,6 +79,28 @@ router.get(
 // Update a lesson by id.
 router.patch(
   '/lessons/:id',
+  [
+    param('id')
+      .isUUID()
+      .withMessage('A valid lesson id is required.'),
+    body('type')
+      .optional()
+      .isIn(['video', 'download'])
+      .withMessage("Type must be either 'video' or 'download'."),
+    body('url')
+      .optional({ values: 'falsy' })
+      .isURL({ protocols: ['http', 'https'] })
+      .withMessage('A valid external URL is required.'),
+    body('file_key')
+      .optional({ values: 'falsy' })
+      .isString()
+      .withMessage('file_key must be text.'),
+    body('order_index')
+      .optional({ nullable: true })
+      .isInt()
+      .withMessage('order_index must be an integer.'),
+  ],
+  validate,
   authenticate,
   authorize('super_admin', 'category_admin'),
   updateLesson

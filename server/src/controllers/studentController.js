@@ -1,5 +1,6 @@
 const { User, Category, Enrollment, Course, Module, Lesson, LessonProgress, sequelize } = require('../models');
 const { Op } = require('sequelize');
+const { generatePresignedGetUrl } = require('../services/s3Service');
 
 // Strip sensitive fields from a user instance before sending it in a response.
 const serializeUser = (user) => {
@@ -180,7 +181,15 @@ exports.getMyEnrollment = async (req, res) => {
                 {
                   model: Lesson,
                   as: 'lessons',
-                  attributes: ['id', 'title', 'type', 'url', 'content', 'order_index'],
+                  attributes: [
+                    'id',
+                    'title',
+                    'type',
+                    'url',
+                    'file_key',
+                    'content',
+                    'order_index',
+                  ],
                   separate: true,
                   order: [['order_index', 'ASC']],
                 },
@@ -201,7 +210,28 @@ exports.getMyEnrollment = async (req, res) => {
       return res.status(200).json({ enrollment: null });
     }
 
-    return res.status(200).json({ enrollment });
+    const enrollmentData = enrollment.toJSON();
+    const modules = enrollmentData.course?.modules || [];
+    const resourceAccessAllowed = ['in_progress', 'completed'].includes(
+      enrollmentData.status
+    );
+    for (const module of modules) {
+      module.lessons = await Promise.all(
+        (module.lessons || []).map(async (lesson) => {
+          if (!lesson.file_key || !resourceAccessAllowed) {
+            return { ...lesson, file_url: null };
+          }
+
+          const { url } = await generatePresignedGetUrl({
+            objectKey: lesson.file_key,
+            expiresIn: 900,
+          });
+          return { ...lesson, file_url: url };
+        })
+      );
+    }
+
+    return res.status(200).json({ enrollment: enrollmentData });
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error(error);

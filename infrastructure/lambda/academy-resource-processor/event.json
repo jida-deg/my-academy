@@ -1,0 +1,38 @@
+{
+  "Records": [
+    {
+      "eventVersion": "2.1",
+      "eventSource": "aws:s3",
+      "awsRegion": "us-east-1",
+      "eventTime": "2026-12-27T18:35:00.000Z",
+      "eventName": "ObjectCreated:Put",
+      "userIdentity": {
+        "principalId": "EXAMPLE"
+      },
+      "requestParameters": {
+        "sourceIPAddress": "127.0.0.1"
+      },
+      "responseElements": {
+        "x-amz-request-id": "EXAMPLE123456789",
+        "x-amz-id-2": "EXAMPLEHOSTID"
+      },
+      "s3": {
+        "s3SchemaVersion": "1.0",
+        "configurationId": "academy-resource-processor",
+        "bucket": {
+          "name": "academy-resources",
+          "ownerIdentity": {
+            "principalId": "EXAMPLE"
+          },
+          "arn": "arn:aws:s3:::academy-resources"
+        },
+        "object": {
+          "key": "resources%2F123e4567-e89b-42d3-a456-426614174000.pdf",
+          "size": 1024,
+          "eTag": "example-etag",
+          "sequencer": "00677E000000000000"
+        }
+      }
+    }
+  ]
+}

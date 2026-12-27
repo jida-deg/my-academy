@@ -1,5 +1,6 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../config/db');
+const { validateLessonLinks } = require('../services/resourceValidation');
 
 const Lesson = sequelize.define(
   'Lesson',
@@ -33,7 +34,11 @@ const Lesson = sequelize.define(
     },
     url: {
       type: DataTypes.STRING,
-      allowNull: false,
+      allowNull: true,
+    },
+    file_key: {
+      type: DataTypes.STRING,
+      allowNull: true,
     },
     // Optional plain-text notes / test examples shown to students below the
     // video player. Supports lightweight fenced code blocks (```lang ... ```)
@@ -49,6 +54,18 @@ const Lesson = sequelize.define(
   },
   {
     tableName: 'Lessons',
+    validate: {
+      lessonResourceFields() {
+        const errorMessage = validateLessonLinks(
+          this.type,
+          this.url,
+          this.file_key
+        );
+        if (errorMessage) {
+          throw new Error(errorMessage);
+        }
+      },
+    },
   }
 );
 

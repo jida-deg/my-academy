@@ -1,4 +1,47 @@
 const { User, Course, Module, Lesson } = require('../models');
+const {
+  deleteObject,
+  getObjectMetadata,
+} = require('../services/s3Service');
+const {
+  validateLessonLinks,
+  validateStoredResource,
+} = require('../services/resourceValidation');
+
+function normalizeOptionalUrl(value) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string') return value;
+  return value.trim();
+}
+
+function normalizeOptionalFileKey(value) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string') return value;
+  const normalizedValue = value.trim();
+  return normalizedValue || null;
+}
+
+async function validateS3Resource(fileKey) {
+  if (!fileKey) return null;
+
+  const metadata = await getObjectMetadata(fileKey);
+  return validateStoredResource(
+    fileKey,
+    metadata.contentType,
+    metadata.contentLength
+  );
+}
+
+async function deleteS3ResourceWhenUnreferenced(fileKey) {
+  if (!fileKey) return;
+
+  const remainingReferences = await Lesson.count({
+    where: { file_key: fileKey },
+  });
+  if (remainingReferences === 0) {
+    await deleteObject(fileKey);
+  }
+}
 
 // Shared helper: loads the current user and the course that owns the given
 // module, and enforces the same permission rules used across courses/lessons:
@@ -48,9 +91,16 @@ async function authorizeModuleAccess(req, res, moduleId) {
 //    `category_id` matches their own. A mismatch yields 403.
 exports.createLesson = async (req, res, next) => {
   const { courseId, moduleId } = req.params;
-  const { title, type, url, order_index, content } = req.body;
+  const { title, type, order_index, content } = req.body;
+  const url = normalizeOptionalUrl(req.body.url);
+  const fileKey = normalizeOptionalFileKey(req.body.file_key);
 
   try {
+    const linkError = validateLessonLinks(type, url, fileKey);
+    if (linkError) {
+      return res.status(400).json({ error: linkError });
+    }
+
     // Re-fetch the authenticated user so we can read the real `role` and
     // `category_id` from the DB (the JWT payload only carries { id, role }).
     const currentUser = await User.findByPk(req.user.id);
@@ -85,11 +135,17 @@ exports.createLesson = async (req, res, next) => {
         .json({ error: 'Module not found for this course.' });
     }
 
+    const resourceError = await validateS3Resource(fileKey);
+    if (resourceError) {
+      return res.status(400).json({ error: resourceError });
+    }
+
     const lesson = await Lesson.create({
       module_id: moduleId,
       title,
       type,
       url,
+      file_key: fileKey,
       order_index,
       // Optional lesson notes / examples (empty -> NULL).
       content:
@@ -170,9 +226,8 @@ exports.getLessonsByCourse = async (req, res) => {
 //  - category_admin: can update a lesson only when the lesson's course
 //    `category_id` matches their own. If `module_id` is being changed in
 //    the body, the *new* module's course category must also match (403).
-exports.updateLesson = async (req, res) => {
+exports.updateLesson = async (req, res, next) => {
   const { id } = req.params;
-  const { title, type, url, order_index, module_id, content } = req.body;
 
   try {
     const lesson = await Lesson.findByPk(id);
@@ -185,24 +240,67 @@ exports.updateLesson = async (req, res) => {
     if (!access) return undefined;
 
     // If module_id is being changed, verify the new module exists and belongs
-    if (module_id !== undefined && module_id !== lesson.module_id) {
-      const newAccess = await authorizeModuleAccess(req, res, module_id);
+    if (
+      req.body.module_id !== undefined &&
+      req.body.module_id !== lesson.module_id
+    ) {
+      const newAccess = await authorizeModuleAccess(
+        req,
+        res,
+        req.body.module_id
+      );
       if (!newAccess) return undefined;
+    }
+
+    const nextType = req.body.type ?? lesson.type;
+    const nextUrl = Object.prototype.hasOwnProperty.call(req.body, 'url')
+      ? normalizeOptionalUrl(req.body.url)
+      : lesson.url;
+    const nextFileKey = Object.prototype.hasOwnProperty.call(req.body, 'file_key')
+      ? normalizeOptionalFileKey(req.body.file_key)
+      : lesson.file_key;
+
+    const linkError = validateLessonLinks(nextType, nextUrl, nextFileKey);
+    if (linkError) {
+      return res.status(400).json({ error: linkError });
+    }
+
+    if (nextFileKey && nextFileKey !== lesson.file_key) {
+      const resourceError = await validateS3Resource(nextFileKey);
+      if (resourceError) {
+        return res.status(400).json({ error: resourceError });
+      }
     }
 
     // Partial update: only apply fields present in the request body.
     const updateData = {};
-    if (title !== undefined) updateData.title = title;
-    if (type !== undefined) updateData.type = type;
-    if (url !== undefined) updateData.url = url;
-    if (order_index !== undefined) updateData.order_index = order_index;
-    if (module_id !== undefined) updateData.module_id = module_id;
-    if (content !== undefined) {
+    if (req.body.title !== undefined) updateData.title = req.body.title;
+    if (req.body.type !== undefined) updateData.type = req.body.type;
+    if (Object.prototype.hasOwnProperty.call(req.body, 'url')) {
+      updateData.url = nextUrl;
+    }
+    if (Object.prototype.hasOwnProperty.call(req.body, 'file_key')) {
+      updateData.file_key = nextFileKey;
+    }
+    if (req.body.order_index !== undefined) {
+      updateData.order_index = req.body.order_index;
+    }
+    if (req.body.module_id !== undefined) {
+      updateData.module_id = req.body.module_id;
+    }
+    if (req.body.content !== undefined) {
       updateData.content =
-        typeof content === 'string' && content.trim() !== '' ? content : null;
+        typeof req.body.content === 'string' && req.body.content.trim() !== ''
+          ? req.body.content
+          : null;
     }
 
+    const previousFileKey = lesson.file_key;
     await lesson.update(updateData);
+
+    if (previousFileKey && previousFileKey !== nextFileKey) {
+      await deleteS3ResourceWhenUnreferenced(previousFileKey);
+    }
 
     return res.status(200).json({
       message: 'Lesson updated successfully.',
@@ -214,9 +312,7 @@ exports.updateLesson = async (req, res) => {
         .status(400)
         .json({ error: error.errors[0].message });
     }
-    // eslint-disable-next-line no-console
-    console.error(error);
-    return res.status(500).json({ error: 'Internal server error.' });
+    return next(error);
   }
 };
 
@@ -241,7 +337,9 @@ exports.deleteLesson = async (req, res) => {
     const access = await authorizeModuleAccess(req, res, lesson.module_id);
     if (!access) return undefined;
 
+    const fileKey = lesson.file_key;
     await lesson.destroy();
+    await deleteS3ResourceWhenUnreferenced(fileKey);
 
     return res.status(200).json({
       message: 'Lesson deleted successfully.',

@@ -1,0 +1,32 @@
+version: 1
+findings:
+  - id: "javascript-dependencies::9c7cc061fb82"
+    skill: "javascript-dependencies"
+    source: "javascript-dependencies"
+    severity: "info"
+    title: "JavaScript/TypeScript dependency updates"
+    location: "(unknown)"
+    line: null
+    first_seen: "2026-12-26T12:19:38.352Z"
+    last_seen: "2026-12-26T12:19:38.352Z"
+    state: "new"
+    state_changed_at: "2026-12-26T12:19:38.352Z"
+    state_reason: ""
+    rationale: "/home/jida-degefa/my-academy/.github/modernize/.memory/runs/20261226121904/javascript/client/js-assessment-report.md"
+    runs:
+      - "20261226121904"
+  - id: "javascript-dependencies::ef17b853eff0"
+    skill: "javascript-dependencies"
+    source: "javascript-dependencies"
+    severity: "info"
+    title: "JavaScript/TypeScript dependency updates"
+    location: "(unknown)"
+    line: null
+    first_seen: "2026-12-26T12:19:38.433Z"
+    last_seen: "2026-12-26T12:19:38.433Z"
+    state: "new"
+    state_changed_at: "2026-12-26T12:19:38.433Z"
+    state_reason: ""
+    rationale: "/home/jida-degefa/my-academy/.github/modernize/.memory/runs/20261226121904/javascript/server/js-assessment-report.md"
+    runs:
+      - "20261226121904"
