@@ -195,6 +195,13 @@ exports.deleteCourse = async (req, res) => {
       message: 'Course deleted successfully.',
     });
   } catch (error) {
+    if (error.name === 'SequelizeForeignKeyConstraintError') {
+      const message =
+        error.parent?.constraint === 'Enrollments_course_id_fkey'
+          ? 'Course cannot be deleted while student enrollments exist.'
+          : 'Course cannot be deleted while related records exist.';
+      return res.status(409).json({ error: message });
+    }
     // eslint-disable-next-line no-console
     console.error(error);
     return res.status(500).json({ error: 'Internal server error.' });

@@ -27,6 +27,7 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:4566:4566"
+      - "127.0.0.1:4510-4559:4510-4559"
     environment:
       LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:?Set LOCALSTACK_AUTH_TOKEN in the project .env}
       LOCALSTACK_PERSISTENCE: "1"
